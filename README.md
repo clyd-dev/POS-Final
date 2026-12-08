@@ -219,21 +219,54 @@ git push
 
 1. In Vercel choose **Add New → Project** and import the repository.
 2. Framework preset: **Other**. Leave the build command and output directory empty — there is no build step.
-3. Add the environment variables from the [Environment Variables](#environment-variables) section. At minimum:
-
-   ```
-   DB_HOST=<your TiDB host>
-   DB_PORT=4000
-   DB_NAME=db_pos
-   DB_USER=<your TiDB user>
-   DB_PASS=<your TiDB password>
-   DB_SSL=true
-   APP_DEBUG=0
-   ```
-
+3. Open **Settings → Environment Variables** and add the values listed in the
+   [Environment Variables](#environment-variables) section below.
+   Add them to **Production**, **Preview**, and **Development** (or at least
+   Production and Preview) so every deployment can reach the database.
 4. Click **Deploy**.
 
-The first request may take a second or two (cold start). The login page should load at `https://<project>.vercel.app/auth/login`.
+Environment variable changes are **not applied to existing deployments**. After
+editing a value, go to **Deployments → (latest) → ⋯ → Redeploy**.
+
+The first request may take a second or two (cold start). The login page should
+load at `https://<project>.vercel.app/auth/login`.
+
+#### Adding variables in the dashboard
+
+1. Project → **Settings** → **Environment Variables**.
+2. Click **Add New** (some Vercel versions show **Paste .env** — you can paste
+   the block from the next section there).
+3. Enter the **Key** exactly as shown (names are case-sensitive).
+4. Enter the **Value** without quotes. Do not add `http://`, `https://`, or a
+   port to `DB_HOST`; those go in separate variables.
+5. Tick **Production**, **Preview**, and **Development**.
+6. Mark `DB_PASS` as **Sensitive** so it cannot be viewed again.
+7. Click **Save**, then redeploy.
+
+#### Adding variables with the Vercel CLI (optional)
+
+```bash
+npm i -g vercel
+vercel login
+cd POS-Final
+vercel link
+
+# Add each value for each environment you deploy.
+printf '%s' '<your-tidb-host>' | vercel env add DB_HOST production
+printf '%s' '4000'              | vercel env add DB_PORT production
+printf '%s' 'db_pos'            | vercel env add DB_NAME production
+printf '%s' '<prefix>.root'     | vercel env add DB_USER production
+printf '%s' '<your-password>'   | vercel env add DB_PASS production
+printf '%s' 'true'              | vercel env add DB_SSL production
+printf '%s' '0'                 | vercel env add APP_DEBUG production
+
+# Repeat with "preview" and "development" instead of "production".
+vercel --prod
+```
+
+> If you set variables only for **Production**, preview deployments will show
+> `Database connection failed`. Either add the same values for Preview or use a
+> separate preview database.
 
 ### 5. Verify the deployment
 
@@ -249,22 +282,110 @@ The first request may take a second or two (cold start). The login page should l
 
 ## Environment Variables
 
-| Variable | Default | Purpose |
-|----------|---------|---------|
-| `DB_HOST` | `localhost` | Database host (`TIDB_HOST` is accepted as an alias) |
-| `DB_PORT` | `3306` (`4000` for TiDB) | Database port |
-| `DB_NAME` | `db_pos` | Database name (`TIDB_DB_NAME` alias) |
-| `DB_USER` | `root` | Database user (`TIDB_USER` alias) |
-| `DB_PASS` | *(empty)* | Database password (`TIDB_PASSWORD` alias) |
-| `DB_SSL` | auto (`true` for `*.tidbcloud.com`) | Enable TLS |
-| `DB_SSL_CA` | `certs/isrgrootx1.pem` | CA certificate path |
-| `DB_SSL_VERIFY` | `true` | Verify the server certificate |
-| `DB_CONNECT_TIMEOUT` | `10` | Connection timeout in seconds |
-| `APP_DEBUG` | `true` locally, `false` on Vercel | Show detailed errors |
-| `APP_URL` | auto-detected | Override the public base URL (custom domains) |
-| `APP_BASE_PATH` | auto-detected | URL path where the app is mounted |
+The application reads these through `getenv()` in `config/database.php`. On
+Vercel they are configured in **Project → Settings → Environment Variables**;
+locally you can set real OS environment variables or rely on the XAMPP defaults.
 
-Aliases (`TIDB_*`) are convenient when copying credentials from the TiDB console. `DB_*` wins when both are set.
+### Required for Vercel + TiDB
+
+| Variable | Required | Example value | Where to get it / notes |
+|----------|----------|---------------|-------------------------|
+| `DB_HOST` | **Yes** | `gateway01.ap-southeast-1.prod.aws.tidbcloud.com` | TiDB console → cluster → **Connect** → Host. Hostname only — no `https://` and no port. |
+| `DB_PORT` | **Yes** | `4000` | TiDB public endpoint port (MySQL uses `3306`). |
+| `DB_NAME` | **Yes** | `db_pos` | The database you created/imported into. Must match on both sides. |
+| `DB_USER` | **Yes** | `3pTAoNNegb47Uc8.root` | TiDB **Connect** → User. Keep the full `<prefix>.root` value. |
+| `DB_PASS` | **Yes** | *(your password)* | Shown when the cluster is created; reset it in the TiDB console if lost. Mark this value **Sensitive** in Vercel. |
+| `DB_SSL` | **Recommended** | `true` | TiDB requires TLS. It is auto-enabled for `*.tidbcloud.com`, but set it explicitly. |
+| `APP_DEBUG` | **Recommended** | `0` | `1` shows the real database error; use it only while debugging, then set back to `0`. |
+
+That is **seven variables** for the first deploy:
+
+```env
+DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+DB_PORT=4000
+DB_NAME=db_pos
+DB_USER=3pTAoNNegb47Uc8.root
+DB_PASS=replace-with-your-password
+DB_SSL=true
+APP_DEBUG=0
+```
+
+> Replace the host/user/password with the exact values from the TiDB
+> **Connect** dialog. Do not paste the `mysql -u ...` command itself.
+
+A ready-to-import template is committed as **`vercel.env.example`**. Copy it to
+`vercel.env`, fill in your four TiDB values, and paste/upload that file in
+Vercel's **Add Environment Variable** form. `vercel.env` is ignored by Git.
+
+### Optional
+
+| Variable | Default | When to set it |
+|----------|---------|----------------|
+| `DB_SSL_CA` | `certs/isrgrootx1.pem` | Only if you use a different CA file (e.g. a CA downloaded from the TiDB Connect dialog). Leave unset to use the bundled Let's Encrypt root CA. |
+| `DB_SSL_VERIFY` | `true` | Set to `false` only as a temporary last resort if certificate verification fails. Traffic stays encrypted, but the server is not verified. |
+| `DB_CONNECT_TIMEOUT` | `10` | Increase if the TiDB cluster is slow to accept connections. |
+| `APP_URL` | auto-detected | Set to `https://your-domain.com` when using a custom domain or a stable alias, so links/redirects use that URL. |
+| `APP_BASE_PATH` | auto-detected | Leave unset on Vercel. `api/index.php` explicitly sets it to `""`. Locally, XAMPP detects `/POS-Final/public`. |
+
+`TIDB_HOST`, `TIDB_PORT`, `TIDB_DB_NAME`, `TIDB_USER`, and `TIDB_PASSWORD` are
+accepted as aliases. If both names are set, the `DB_*` value wins — so do not
+set both to avoid confusion.
+
+### Environment scope and redeploys
+
+- Add the variables to **Production**, **Preview**, and **Development**. If you
+  only add them to Production, preview deployments fail with
+  `Database connection failed`.
+- For a demo, all three scopes can point at the same TiDB database. For real
+  use, point Preview at a separate database so test orders don't touch
+  production data.
+- Environment variable edits apply only to **new deployments**. Redeploy from
+  **Deployments → ⋯ → Redeploy** (or run `vercel --prod`).
+- Vercel injects `VERCEL` and `VERCEL_ENV` automatically. The app uses `VERCEL`
+  to keep detailed error output off unless `APP_DEBUG=1` is set.
+- The `.env` and `.env.example` files in the repository are **not** read by
+  Vercel. `.env.example` is only a reference; `.env` is ignored by Git.
+
+### Verify the database connection
+
+1. Open `https://<project>.vercel.app/auth/login`.
+2. If you see `Database connection failed. Please try again later.`:
+   - Set `APP_DEBUG=1` in Vercel and redeploy to see the real error.
+   - Check **Project → Logs** (or **Deployments → Functions → Logs**).
+   - Common causes: wrong host/user, missing `.root` suffix, wrong database
+     name, TLS/CA mismatch, or a paused TiDB cluster.
+   - Set `APP_DEBUG=0` again after fixing it.
+3. Test the same credentials from your machine:
+
+   ```bash
+   mysql --connect-timeout 15 \
+     -u '<prefix>.root' -h '<host>' -P 4000 \
+     --ssl-mode=VERIFY_IDENTITY \
+     --ssl-ca=certs/isrgrootx1.pem \
+     -p -D db_pos -e "SELECT COUNT(*) FROM users;"
+   ```
+
+   If this fails, the Vercel deployment will fail too — fix the database side
+   first.
+
+### TiDB network access
+
+- **Starter / Essential:** the public endpoint is reachable without an IP
+  allowlist; TLS is still required.
+- **Dedicated:** configure the cluster IP allowlist. Vercel functions use
+  dynamic egress IPs by default (static egress IPs require an Enterprise
+  feature), so a demo usually allows `0.0.0.0/0`. Without this, connections
+  time out even though the credentials are correct.
+
+### Security
+
+- Never commit the real `DB_PASS`; `.env` is already in `.gitignore`.
+- Mark `DB_PASS` sensitive in Vercel. Values marked sensitive cannot be viewed
+  later, only replaced.
+- If the password is exposed, reset it in TiDB Cloud, update the Vercel
+  variable, and redeploy.
+- Use a dedicated database user with only the privileges the app needs when
+  possible, instead of the cluster root account.
 
 ---
 
