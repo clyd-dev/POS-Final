@@ -132,6 +132,31 @@ if (!$checks['mysqli_extension']) {
                 $checks['sessions_columns'] = in_array('id', $sessionColumns, true)
                     && in_array('data', $sessionColumns, true)
                     && in_array('last_activity', $sessionColumns, true);
+
+                $checks['admin_user_exists'] = false;
+                $checks['admin_user_active'] = false;
+                $checks['menu_items_seeded'] = false;
+
+                $result = @mysqli_query($connection, "SELECT COUNT(*) AS c FROM users WHERE username = 'admin'");
+
+                if ($result) {
+                    $row = mysqli_fetch_assoc($result);
+                    $checks['admin_user_exists'] = ((int) $row['c']) > 0;
+                }
+
+                $result = @mysqli_query($connection, "SELECT COUNT(*) AS c FROM users WHERE username = 'admin' AND status = 'Active'");
+
+                if ($result) {
+                    $row = mysqli_fetch_assoc($result);
+                    $checks['admin_user_active'] = ((int) $row['c']) > 0;
+                }
+
+                $result = @mysqli_query($connection, 'SELECT COUNT(*) AS c FROM menu_items');
+
+                if ($result) {
+                    $row = mysqli_fetch_assoc($result);
+                    $checks['menu_items_seeded'] = ((int) $row['c']) > 0;
+                }
             } catch (Throwable $e) {
                 $details['db_error'] = $e->getMessage();
             }
@@ -154,6 +179,8 @@ $critical = [
     'table_sessions',
     'menu_image_columns',
     'sessions_columns',
+    'admin_user_exists',
+    'admin_user_active',
 ];
 
 $ok = true;

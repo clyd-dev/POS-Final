@@ -47,6 +47,11 @@ if ($requestPath === '/__diag') {
     exit;
 }
 
+if ($requestPath === '/health' || $requestPath === '/api/health' || $requestPath === '/api/health.php') {
+    require __DIR__ . '/health.php';
+    exit;
+}
+
 // The application is mounted at the domain root on Vercel.
 define('APP_BASE_PATH', '');
 
