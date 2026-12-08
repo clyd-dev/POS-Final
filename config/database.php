@@ -34,6 +34,7 @@ class Database {
     private $password;
     private $conn;
     private static $shared = null;
+    private static $schemaEnsured = false;
 
     public function __construct() {
         $this->host = envv('DB_HOST', envv('TIDB_HOST', 'localhost'));
@@ -63,6 +64,11 @@ class Database {
     }
 
     private function createConnection() {
+        // PHP 8.1+ makes mysqli throw exceptions by default. The existing
+        // code expects boolean failures, so keep the classic warning mode and
+        // handle errors explicitly.
+        mysqli_report(MYSQLI_REPORT_OFF);
+
         $conn = mysqli_init();
 
         if (!$conn) {
@@ -128,7 +134,56 @@ class Database {
 
         mysqli_set_charset($conn, 'utf8mb4');
 
+        $this->ensureSchema($conn);
+
         return $conn;
+    }
+
+    /**
+     * Create the tables/columns that were added after the original schema.
+     *
+     * This keeps an existing TiDB database working when the deployed code is
+     * newer than the imported schema. It runs once per PHP process (cold
+     * start) and only on Vercel, where there is no persistent disk.
+     */
+    private function ensureSchema($conn) {
+        if (self::$schemaEnsured) {
+            return;
+        }
+
+        self::$schemaEnsured = true;
+
+        if (!getenv('VERCEL')) {
+            return;
+        }
+
+        $sessionsSql = "CREATE TABLE IF NOT EXISTS sessions (
+            id VARCHAR(128) NOT NULL PRIMARY KEY,
+            data MEDIUMBLOB NOT NULL,
+            last_activity INT NOT NULL,
+            INDEX idx_last_activity (last_activity)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+        if (!@mysqli_query($conn, $sessionsSql)) {
+            error_log('Schema check (sessions): ' . mysqli_error($conn));
+        }
+
+        $result = @mysqli_query($conn, "SHOW COLUMNS FROM menu_items LIKE 'image_data'");
+
+        if ($result === false) {
+            // menu_items is missing too; the full schema must be imported.
+            return;
+        }
+
+        if (mysqli_num_rows($result) === 0) {
+            $alterSql = 'ALTER TABLE menu_items
+                ADD COLUMN image_mime VARCHAR(50) NULL,
+                ADD COLUMN image_data MEDIUMBLOB NULL';
+
+            if (!@mysqli_query($conn, $alterSql)) {
+                error_log('Schema check (menu images): ' . mysqli_error($conn));
+            }
+        }
     }
 
     public function close() {

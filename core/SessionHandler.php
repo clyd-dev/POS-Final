@@ -4,7 +4,7 @@
  *
  * Vercel functions do not share local session files between instances, so
  * sessions are stored in TiDB/MySQL instead. The `sessions` table is created
- * by database.sql.
+ * by database.sql (and lazily by Database::ensureSchema() on Vercel).
  */
 class DbSessionHandler implements SessionHandlerInterface {
     private $conn;
@@ -24,9 +24,14 @@ class DbSessionHandler implements SessionHandlerInterface {
     public function read(string $id): string {
         $minActivity = time() - (int) ini_get('session.gc_maxlifetime');
 
-        $stmt = $this->conn->prepare(
+        $stmt = @$this->conn->prepare(
             'SELECT data FROM sessions WHERE id = ? AND last_activity >= ? LIMIT 1'
         );
+
+        if (!$stmt) {
+            return '';
+        }
+
         $stmt->bind_param('si', $id, $minActivity);
         $stmt->execute();
         $stmt->bind_result($data);
@@ -40,9 +45,14 @@ class DbSessionHandler implements SessionHandlerInterface {
     public function write(string $id, string $data): bool {
         $now = time();
 
-        $stmt = $this->conn->prepare(
+        $stmt = @$this->conn->prepare(
             'REPLACE INTO sessions (id, data, last_activity) VALUES (?, ?, ?)'
         );
+
+        if (!$stmt) {
+            return false;
+        }
+
         $stmt->bind_param('ssi', $id, $data, $now);
         $ok = $stmt->execute();
         $stmt->close();
@@ -51,7 +61,12 @@ class DbSessionHandler implements SessionHandlerInterface {
     }
 
     public function destroy(string $id): bool {
-        $stmt = $this->conn->prepare('DELETE FROM sessions WHERE id = ?');
+        $stmt = @$this->conn->prepare('DELETE FROM sessions WHERE id = ?');
+
+        if (!$stmt) {
+            return false;
+        }
+
         $stmt->bind_param('s', $id);
         $ok = $stmt->execute();
         $stmt->close();
@@ -62,7 +77,12 @@ class DbSessionHandler implements SessionHandlerInterface {
     public function gc(int $max_lifetime): int {
         $expiresAt = time() - $max_lifetime;
 
-        $stmt = $this->conn->prepare('DELETE FROM sessions WHERE last_activity < ?');
+        $stmt = @$this->conn->prepare('DELETE FROM sessions WHERE last_activity < ?');
+
+        if (!$stmt) {
+            return 0;
+        }
+
         $stmt->bind_param('i', $expiresAt);
         $stmt->execute();
         $deleted = $stmt->affected_rows;

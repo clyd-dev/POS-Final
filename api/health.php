@@ -10,6 +10,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
 
+mysqli_report(MYSQLI_REPORT_OFF);
+
 $root = dirname(__DIR__);
 $checks = [];
 $details = [];
@@ -27,88 +29,114 @@ foreach ($envKeys as $key) {
     $checks['env_' . strtolower($key)] = $value !== false && $value !== '';
 }
 
-$host = getenv('DB_HOST') ?: 'localhost';
-$port = (int) (getenv('DB_PORT') ?: 3306);
-$name = getenv('DB_NAME') ?: 'db_pos';
-$user = getenv('DB_USER') ?: 'root';
-$pass = getenv('DB_PASS') ?: '';
+$checks['db_connection'] = false;
+$checks['menu_image_columns'] = false;
+$checks['sessions_columns'] = false;
 
-$connection = mysqli_init();
-
-$sslDefault = stripos($host, 'tidbcloud.com') !== false ? '1' : '0';
-$ssl = filter_var((string) (getenv('DB_SSL') !== false ? getenv('DB_SSL') : $sslDefault), FILTER_VALIDATE_BOOLEAN);
-
-$flags = 0;
-
-if ($ssl) {
-    $ca = getenv('DB_SSL_CA') ?: $root . '/certs/isrgrootx1.pem';
-
-    if (is_file($ca)) {
-        mysqli_ssl_set($connection, null, null, $ca, null, null);
-    }
-
-    $flags |= MYSQLI_CLIENT_SSL;
-
-    $verify = getenv('DB_SSL_VERIFY');
-    $verify = $verify === false
-        ? true
-        : filter_var((string) $verify, FILTER_VALIDATE_BOOLEAN);
-
-    if (!$verify && defined('MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT')) {
-        $flags |= MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT;
-    }
+foreach (['users', 'menu_items', 'orders', 'order_items', 'inventory', 'sales_summary', 'sessions'] as $table) {
+    $checks['table_' . $table] = false;
 }
 
-mysqli_options($connection, MYSQLI_OPT_CONNECT_TIMEOUT, (int) (getenv('DB_CONNECT_TIMEOUT') ?: 10));
-
-$connected = @mysqli_real_connect($connection, $host, $user, $pass, $name, $port, null, $flags);
-
-$checks['db_connection'] = (bool) $connected;
-
-if (!$connected) {
-    $details['db_error'] = mysqli_connect_error();
+if (!$checks['mysqli_extension']) {
+    $details['db_error'] = 'The mysqli PHP extension is not loaded.';
 } else {
-    $tables = [];
-    $result = mysqli_query($connection, 'SHOW TABLES');
+    $host = getenv('DB_HOST') ?: 'localhost';
+    $port = (int) (getenv('DB_PORT') ?: 3306);
+    $name = getenv('DB_NAME') ?: 'db_pos';
+    $user = getenv('DB_USER') ?: 'root';
+    $pass = getenv('DB_PASS') ?: '';
 
-    if ($result) {
-        while ($row = mysqli_fetch_array($result)) {
-            $tables[] = $row[0];
+    $connection = mysqli_init();
+
+    if (!$connection) {
+        $details['db_error'] = 'mysqli_init() failed.';
+    } else {
+        $sslDefault = stripos($host, 'tidbcloud.com') !== false ? '1' : '0';
+        $ssl = filter_var(
+            (string) (getenv('DB_SSL') !== false ? getenv('DB_SSL') : $sslDefault),
+            FILTER_VALIDATE_BOOLEAN
+        );
+
+        $flags = 0;
+
+        if ($ssl) {
+            $ca = getenv('DB_SSL_CA') ?: $root . '/certs/isrgrootx1.pem';
+
+            if (is_file($ca)) {
+                mysqli_ssl_set($connection, null, null, $ca, null, null);
+            }
+
+            $flags |= MYSQLI_CLIENT_SSL;
+
+            $verify = getenv('DB_SSL_VERIFY');
+            $verify = $verify === false
+                ? true
+                : filter_var((string) $verify, FILTER_VALIDATE_BOOLEAN);
+
+            if (!$verify && defined('MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT')) {
+                $flags |= MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT;
+            }
+        }
+
+        mysqli_options($connection, MYSQLI_OPT_CONNECT_TIMEOUT, (int) (getenv('DB_CONNECT_TIMEOUT') ?: 10));
+
+        try {
+            $connected = @mysqli_real_connect($connection, $host, $user, $pass, $name, $port, null, $flags);
+        } catch (Throwable $e) {
+            $connected = false;
+            $details['db_error'] = $e->getMessage();
+        }
+
+        $checks['db_connection'] = (bool) $connected;
+
+        if (!$connected) {
+            if (!isset($details['db_error'])) {
+                $details['db_error'] = mysqli_connect_error();
+            }
+        } else {
+            try {
+                $tables = [];
+                $result = @mysqli_query($connection, 'SHOW TABLES');
+
+                if ($result) {
+                    while ($row = mysqli_fetch_array($result)) {
+                        $tables[] = $row[0];
+                    }
+                }
+
+                foreach (['users', 'menu_items', 'orders', 'order_items', 'inventory', 'sales_summary', 'sessions'] as $table) {
+                    $checks['table_' . $table] = in_array($table, $tables, true);
+                }
+
+                $menuColumns = [];
+                $result = @mysqli_query($connection, 'SHOW COLUMNS FROM menu_items');
+
+                if ($result) {
+                    while ($row = mysqli_fetch_assoc($result)) {
+                        $menuColumns[] = $row['Field'];
+                    }
+                }
+
+                $checks['menu_image_columns'] = in_array('image_mime', $menuColumns, true)
+                    && in_array('image_data', $menuColumns, true);
+
+                $sessionColumns = [];
+                $result = @mysqli_query($connection, 'SHOW COLUMNS FROM sessions');
+
+                if ($result) {
+                    while ($row = mysqli_fetch_assoc($result)) {
+                        $sessionColumns[] = $row['Field'];
+                    }
+                }
+
+                $checks['sessions_columns'] = in_array('id', $sessionColumns, true)
+                    && in_array('data', $sessionColumns, true)
+                    && in_array('last_activity', $sessionColumns, true);
+            } catch (Throwable $e) {
+                $details['db_error'] = $e->getMessage();
+            }
         }
     }
-
-    $expectedTables = ['users', 'menu_items', 'orders', 'order_items', 'inventory', 'sales_summary', 'sessions'];
-
-    foreach ($expectedTables as $table) {
-        $checks['table_' . $table] = in_array($table, $tables, true);
-    }
-
-    $menuColumns = [];
-
-    $result = mysqli_query($connection, 'SHOW COLUMNS FROM menu_items');
-
-    if ($result) {
-        while ($row = mysqli_fetch_assoc($result)) {
-            $menuColumns[] = $row['Field'];
-        }
-    }
-
-    $checks['menu_image_columns'] = in_array('image_mime', $menuColumns, true)
-        && in_array('image_data', $menuColumns, true);
-
-    $sessionColumns = [];
-
-    $result = mysqli_query($connection, 'SHOW COLUMNS FROM sessions');
-
-    if ($result) {
-        while ($row = mysqli_fetch_assoc($result)) {
-            $sessionColumns[] = $row['Field'];
-        }
-    }
-
-    $checks['sessions_columns'] = in_array('id', $sessionColumns, true)
-        && in_array('data', $sessionColumns, true)
-        && in_array('last_activity', $sessionColumns, true);
 }
 
 $critical = [
