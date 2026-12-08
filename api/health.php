@@ -15,6 +15,7 @@ mysqli_report(MYSQLI_REPORT_OFF);
 $root = dirname(__DIR__);
 $checks = [];
 $details = [];
+$databaseName = getenv('DB_NAME') ?: 'db_pos';
 
 $checks['php_version'] = PHP_VERSION;
 $checks['php_supported'] = version_compare(PHP_VERSION, '7.4', '>=');
@@ -94,6 +95,8 @@ if (!$checks['mysqli_extension']) {
                 $details['db_error'] = mysqli_connect_error();
             }
         } else {
+            $details['database'] = $databaseName;
+
             try {
                 $tables = [];
                 $result = @mysqli_query($connection, 'SHOW TABLES');
@@ -192,13 +195,39 @@ foreach ($critical as $key) {
     }
 }
 
+$missingTables = [];
+
+foreach (['users', 'menu_items', 'orders', 'order_items', 'inventory', 'sales_summary', 'sessions'] as $table) {
+    if (empty($checks['table_' . $table])) {
+        $missingTables[] = $table;
+    }
+}
+
+if ($missingTables) {
+    $details['missing_tables'] = $missingTables;
+}
+
+if ($ok) {
+    $hint = 'The app is ready. Open /auth/login and sign in with admin / admin123.';
+} elseif (empty($checks['db_connection'])) {
+    $hint = 'The database connection failed. Check DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS, and DB_SSL in Vercel.';
+} elseif ($missingTables) {
+    $hint = 'Import database.sql into the "' . $databaseName . '" database, then reload this page. The schema must be imported into the same DB_NAME the app uses.';
+} elseif (empty($checks['admin_user_exists']) || empty($checks['admin_user_active'])) {
+    $hint = 'The tables exist but the default admin user is missing or inactive. Import the seed section of database.sql.';
+} elseif (empty($checks['menu_image_columns'])) {
+    $hint = 'The menu_items table is missing image_mime/image_data. Re-import database.sql or run the ALTER TABLE statement from the README.';
+} elseif (empty($checks['sessions_columns'])) {
+    $hint = 'The sessions table has the wrong columns. Re-import database.sql.';
+} else {
+    $hint = 'One or more checks failed. See the false values above.';
+}
+
 http_response_code($ok ? 200 : 503);
 
 echo json_encode([
     'ok' => $ok,
     'checks' => $checks,
     'details' => $details,
-    'hint' => $ok
-        ? 'The app is ready. Open /auth/login.'
-        : 'Fix the false checks, then redeploy. Missing tables can be fixed by importing database.sql into the DB_NAME database.',
+    'hint' => $hint,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
