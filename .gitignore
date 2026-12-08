@@ -8,3 +8,12 @@ POS-PRO.pptx
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local configuration / secrets
+.env
+.env.*
+!.env.example
+certs/local-*
+
+# Vercel local state
+.vercel/

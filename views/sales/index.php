@@ -1,4 +1,4 @@
-<?php include '../views/layouts/header.php'; ?>
+<?php include BASE_PATH . '/views/layouts/header.php'; ?>
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -20,7 +20,7 @@
     <div class="content">
         <div class="container-fluid">
             
-            <?php include '../views/includes/alerts.php'; ?>
+            <?php include BASE_PATH . '/views/includes/alerts.php'; ?>
             
             <!-- Summary Cards -->
             <div class="row">
@@ -251,4 +251,4 @@ new Chart(categoryCtx, {
 });
 </script>
 
-<?php include '../views/layouts/footer.php'; ?>
+<?php include BASE_PATH . '/views/layouts/footer.php'; ?>

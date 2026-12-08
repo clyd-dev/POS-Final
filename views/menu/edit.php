@@ -1,4 +1,4 @@
-<?php include '../views/layouts/header.php'; ?>
+<?php include BASE_PATH . '/views/layouts/header.php'; ?>
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -71,7 +71,7 @@
                         <div class="form-group">
                             <label>Item Image</label>
                             <div class="mb-2">
-                                <img src="<?php echo htmlspecialchars(img_url($item['image'])); ?>" 
+                                <img src="<?php echo htmlspecialchars(item_image_url($item)); ?>" 
                                      alt="Current image" style="width:120px;height:90px;object-fit:cover;"
                                      class="img-thumbnail">
                             </div>
@@ -79,7 +79,7 @@
                                 <input type="file" name="image" class="custom-file-input" id="imageInput" accept=".jpg,.jpeg,.png,.gif">
                                 <label class="custom-file-label" for="imageInput">Choose new image (optional)</label>
                             </div>
-                            <small class="form-text text-muted">JPG, PNG, JPEG or GIF. Max 5MB. Leave empty to keep the current image.</small>
+                            <small class="form-text text-muted">JPG, PNG, JPEG or GIF. Max 4MB. Leave empty to keep the current image.</small>
                         </div>
                     </div>
                     
@@ -93,4 +93,4 @@
     </div>
 </div>
 
-<?php include '../views/layouts/footer.php'; ?>
+<?php include BASE_PATH . '/views/layouts/footer.php'; ?>

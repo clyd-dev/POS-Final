@@ -1,5 +1,5 @@
 <?php
-require_once '../core/Controller.php';
+require_once BASE_PATH . '/core/Controller.php';
 
 class OrderController extends Controller {
     

@@ -1,4 +1,4 @@
-<?php include '../views/layouts/header.php'; ?>
+<?php include BASE_PATH . '/views/layouts/header.php'; ?>
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -81,8 +81,8 @@
                             <td><?php echo $item['menu_id']; ?></td>
 
                             <td>
-                                <?php if (!empty($item['image'])): ?>
-                                    <img src="<?php echo htmlspecialchars(img_url($item['image'])); ?>" 
+                                <?php if (!empty($item['has_image']) || !empty($item['image'])): ?>
+                                    <img src="<?php echo htmlspecialchars(item_image_url($item)); ?>" 
                                         alt="Menu Image" 
                                        style="width:70px;height:55px;object-fit:cover;">
                                 <?php else: ?>
@@ -135,4 +135,4 @@
     </div>
 </div>
 
-<?php include '../views/layouts/footer.php'; ?>
+<?php include BASE_PATH . '/views/layouts/footer.php'; ?>

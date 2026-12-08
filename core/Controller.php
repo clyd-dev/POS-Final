@@ -2,13 +2,13 @@
 class Controller {
     
     protected function model($model) {
-        require_once '../models/' . $model . '.php';
+        require_once BASE_PATH . '/models/' . $model . '.php';
         return new $model();
     }
     
     protected function view($view, $data = []) {
         extract($data);
-        require_once '../views/' . $view . '.php';
+        require_once BASE_PATH . '/views/' . $view . '.php';
     }
     
     protected function redirect($url) {
@@ -53,4 +53,3 @@ class Controller {
         return $errors;
     }
 }
-?>

@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS menu_items (
     price DECIMAL(10,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
     image VARCHAR(255),
+    image_mime VARCHAR(50) NULL,
+    image_data MEDIUMBLOB NULL,
     status ENUM('Available', 'Unavailable') DEFAULT 'Available',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -102,6 +104,16 @@ CREATE TABLE IF NOT EXISTS sales_summary (
     UNIQUE KEY (sale_date),
     CHECK (total_orders >= 0),
     CHECK (total_revenue >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ------------------------------------------------------------
+-- Server-side sessions (used on serverless hosts such as Vercel)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sessions (
+    id VARCHAR(128) NOT NULL PRIMARY KEY,
+    data MEDIUMBLOB NOT NULL,
+    last_activity INT NOT NULL,
+    INDEX idx_last_activity (last_activity)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ============================================================

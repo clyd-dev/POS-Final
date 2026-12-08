@@ -1,4 +1,4 @@
-<?php include '../views/layouts/header.php'; ?>
+<?php include BASE_PATH . '/views/layouts/header.php'; ?>
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -33,7 +33,7 @@
                                     <?php foreach ($menu_items as $item): ?>
                                     <div class="col-md-4 menu-item mb-3" data-name="<?php echo strtolower($item['name']); ?>">
                                         <div class="card h-100 shadow-md border-0">
-                                            <img src="<?php echo htmlspecialchars(img_url($item['image'])); ?>" 
+                                            <img src="<?php echo htmlspecialchars(item_image_url($item)); ?>" 
                                                  class="card-img-top" style="height:150px; object-fit:cover;" alt="">
                                             <div class="card-body text-center p-3">
                                                 <h6 class="card-title font-weight-bold"><?php echo htmlspecialchars($item['name']); ?></h6>
@@ -48,7 +48,7 @@
                                                     data-price="<?php echo $item['price']; ?>"
                                                     data-stock="<?php echo $item['stock']; ?>"
                                                     data-category="<?php echo htmlspecialchars($item['category']); ?>"
-                                                    data-image="<?php echo htmlspecialchars(img_url($item['image'])); ?>">
+                                                    data-image="<?php echo htmlspecialchars(item_image_url($item)); ?>">
                                                     <i class="fas fa-cart-plus"></i> Add to Order
                                                 </button>
                                             </div>
@@ -282,4 +282,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<?php include '../views/layouts/footer.php'; ?>
+<?php include BASE_PATH . '/views/layouts/footer.php'; ?>

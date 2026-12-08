@@ -1,0 +1,22 @@
+# Local submission / documentation artifacts (not deployed)
+Ayco_Navarro-Final_project/
+Ayco_Navarro-Final_project.zip
+1221.mp4
+POS-PRO.pptx
+
+# Source template copies; the runtime uses public/assets instead
+/assets/
+
+# Local-only files
+.env
+.env.*
+certs/local-*
+*.log
+.DS_Store
+Thumbs.db
+
+# Git / editor metadata
+.git/
+.gitignore
+.vscode/
+.idea/

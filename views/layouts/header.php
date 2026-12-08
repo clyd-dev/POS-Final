@@ -124,4 +124,4 @@
         </ul>
     </nav>
     
-    <?php include 'sidebar.php'; ?>
+    <?php include __DIR__ . '/sidebar.php'; ?>

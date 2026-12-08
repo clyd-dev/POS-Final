@@ -463,7 +463,7 @@
             <div class="col-sm-6 col-lg-4">
               <div class="box">
                 <div class="img-box">
-                  <img src="https://via.placeholder.com/400x300/667eea/ffffff?text=<?php echo urlencode($item['name']); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>">
+                  <img src="<?php echo htmlspecialchars(item_image_url($item)); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>">
                 </div>
                 <div class="detail-box">
                   <h5><?php echo htmlspecialchars($item['name']); ?></h5>

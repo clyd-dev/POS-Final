@@ -1,7 +1,64 @@
 <?php
-require_once '../core/Controller.php';
+require_once BASE_PATH . '/core/Controller.php';
 
 class MenuController extends Controller {
+
+    /**
+     * Read and validate an uploaded image.
+     * Images are stored in the database so they survive on read-only
+     * serverless filesystems (Vercel).
+     *
+     * @return array{mime:string,data:string}|null
+     */
+    private function readUploadedImage(&$error = null) {
+        $error = null;
+
+        if (!isset($_FILES['image'])) {
+            return null;
+        }
+
+        $file = $_FILES['image'];
+
+        if ($file['error'] === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            $error = 'Image upload failed (error code ' . (int) $file['error'] . ').';
+            return null;
+        }
+
+        // TiDB limits a single row to 6 MiB by default; 4 MB leaves headroom.
+        $maxSize = 4 * 1024 * 1024;
+
+        if ($file['size'] > $maxSize) {
+            $error = 'Image is too large. Maximum size is 4MB.';
+            return null;
+        }
+
+        if (!is_uploaded_file($file['tmp_name'])) {
+            $error = 'Invalid image upload.';
+            return null;
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        $allowed = ['image/jpeg', 'image/png', 'image/gif'];
+
+        if (!in_array($mime, $allowed, true)) {
+            $error = 'Invalid image file. Allowed formats: JPG, PNG, JPEG, GIF.';
+            return null;
+        }
+
+        $data = file_get_contents($file['tmp_name']);
+
+        if ($data === false || $data === '') {
+            $error = 'Could not read the uploaded image.';
+            return null;
+        }
+
+        return ['mime' => $mime, 'data' => $data];
+    }
     
     public function index() {
         $this->requireAuth();
@@ -27,11 +84,11 @@ class MenuController extends Controller {
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
-                'name' => $this->sanitize($_POST['name']),
-                'category' => $this->sanitize($_POST['category']),
-                'description' => $this->sanitize($_POST['description']),
-                'price' => (float)$_POST['price'],
-                'stock' => (int)$_POST['stock']
+                'name' => $this->sanitize($_POST['name'] ?? ''),
+                'category' => $this->sanitize($_POST['category'] ?? ''),
+                'description' => $this->sanitize($_POST['description'] ?? ''),
+                'price' => (float) ($_POST['price'] ?? 0),
+                'stock' => (int) ($_POST['stock'] ?? 0)
             ];
             
             $errors = $this->validateRequired([
@@ -40,37 +97,22 @@ class MenuController extends Controller {
                 'price' => $data['price']
             ]);
             
-            // Handle image upload
-            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $upload_dir = BASE_PATH . '/public/uploads/menu/';  // Absolute server path to web root
-                $web_path = '/uploads/menu/';  // Web-accessible path
-                
-                if (!is_dir($upload_dir)) {
-                    mkdir($upload_dir, 0755, true);
-                }
-                
-                $file_name = basename($_FILES['image']['name']);
-                $unique_name = time() . '_' . $file_name;
-                $target_file = $upload_dir . $unique_name;
-                $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
-                $allowed_types = ['jpg', 'png', 'jpeg', 'gif'];
-                $max_size = 5 * 1024 * 1024; // 5MB
-                
-                if (in_array($imageFileType, $allowed_types) && $_FILES['image']['size'] <= $max_size) {
-                    if (move_uploaded_file($_FILES['image']['tmp_name'], $target_file)) {
-                        $data['image'] = $web_path . $unique_name;  // Store web path (e.g., /uploads/menu/123456_image.jpg)
-                    } else {
-                        $errors[] = 'Failed to upload image. Check server permissions for ' . $upload_dir;
-                    }
-                } else {
-                    $errors[] = 'Invalid image file. Allowed formats: JPG, PNG, JPEG, GIF. Max size: 5MB.';
-                }
+            $image = $this->readUploadedImage($imageError);
+
+            if ($imageError) {
+                $errors[] = $imageError;
             }
             
             if (empty($errors)) {
                 $menuModel = $this->model('Menu');
-                
-                if ($menuModel->create($data)) {
+                $newId = $menuModel->create($data);
+
+                if ($newId) {
+                    if ($image && !$menuModel->saveImage($newId, $image['mime'], $image['data'])) {
+                        $_SESSION['error'] = 'Menu item added, but the image could not be saved.';
+                        $this->redirect('/menu');
+                    }
+
                     $_SESSION['success'] = 'Menu item added successfully';
                     $this->redirect('/menu');
                 } else {
@@ -98,45 +140,28 @@ class MenuController extends Controller {
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
-                'name' => $this->sanitize($_POST['name']),
-                'category' => $this->sanitize($_POST['category']),
-                'description' => $this->sanitize($_POST['description']),
-                'price' => (float)$_POST['price'],
-                'stock' => (int)$_POST['stock'],
-                'status' => $this->sanitize($_POST['status'])
+                'name' => $this->sanitize($_POST['name'] ?? ''),
+                'category' => $this->sanitize($_POST['category'] ?? ''),
+                'description' => $this->sanitize($_POST['description'] ?? ''),
+                'price' => (float) ($_POST['price'] ?? 0),
+                'stock' => (int) ($_POST['stock'] ?? 0),
+                'status' => $this->sanitize($_POST['status'] ?? 'Available'),
+                'image' => $item['image'] // keep legacy image value
             ];
             
-            // Handle image upload (retain existing if no new upload)
-            $data['image'] = $item['image']; // Default to existing image
-            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $upload_dir = BASE_PATH . '/public/uploads/menu/';  // Absolute server path
-                $web_path = '/uploads/menu/';  // Web-accessible path
-                
-                if (!is_dir($upload_dir)) {
-                    mkdir($upload_dir, 0755, true);
-                }
-                
-                $file_name = basename($_FILES['image']['name']);
-                $unique_name = time() . '_' . $file_name;
-                $target_file = $upload_dir . $unique_name;
-                $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
-                $allowed_types = ['jpg', 'png', 'jpeg', 'gif'];
-                $max_size = 5 * 1024 * 1024; // 5MB
-                
-                if (in_array($imageFileType, $allowed_types) && $_FILES['image']['size'] <= $max_size) {
-                    if (move_uploaded_file($_FILES['image']['tmp_name'], $target_file)) {
-                        $data['image'] = $web_path . $unique_name;  // Update to new web path
-                    } else {
-                        $_SESSION['error'] = 'Failed to upload image. Check server permissions for ' . $upload_dir;
-                        $this->redirect('/menu/edit/' . $id);
-                    }
-                } else {
-                    $_SESSION['error'] = 'Invalid image file. Allowed formats: JPG, PNG, JPEG, GIF. Max size: 5MB.';
-                    $this->redirect('/menu/edit/' . $id);
-                }
+            $image = $this->readUploadedImage($imageError);
+
+            if ($imageError) {
+                $_SESSION['error'] = $imageError;
+                $this->redirect('/menu/edit/' . $id);
             }
             
             if ($menuModel->update($id, $data)) {
+                if ($image && !$menuModel->saveImage($id, $image['mime'], $image['data'])) {
+                    $_SESSION['error'] = 'Menu item updated, but the image could not be saved.';
+                    $this->redirect('/menu');
+                }
+
                 $_SESSION['success'] = 'Menu item updated successfully';
                 $this->redirect('/menu');
             } else {
@@ -166,4 +191,3 @@ class MenuController extends Controller {
         $this->redirect('/menu');
     }
 }
-?>

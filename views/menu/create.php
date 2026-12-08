@@ -1,4 +1,4 @@
-<?php include '../views/layouts/header.php'; ?>
+<?php include BASE_PATH . '/views/layouts/header.php'; ?>
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -89,4 +89,4 @@ function previewImage(event) {
 }
 </script>
 
-<?php include '../views/layouts/footer.php'; ?>
+<?php include BASE_PATH . '/views/layouts/footer.php'; ?>

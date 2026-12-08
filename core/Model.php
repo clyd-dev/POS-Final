@@ -1,5 +1,9 @@
 <?php
-require_once '../config/database.php';
+if (!defined('BASE_PATH')) {
+    define('BASE_PATH', dirname(__DIR__));
+}
+
+require_once BASE_PATH . '/config/database.php';
 
 class Model {
     protected $db;
@@ -7,7 +11,7 @@ class Model {
     
     public function __construct() {
         $this->db = new Database();
-        $this->conn = $this->db->connect();
+        $this->conn = Database::connection();
     }
     
     protected function query($sql) {
@@ -41,11 +45,4 @@ class Model {
     protected function affectedRows() {
         return mysqli_affected_rows($this->conn);
     }
-    
-    public function __destruct() {
-        if ($this->db) {
-            $this->db->close();
-        }
-    }
 }
-?>
