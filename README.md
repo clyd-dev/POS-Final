@@ -276,6 +276,48 @@ vercel --prod
 - Place and cancel a test order; confirm stock and sales values update.
 - Check **Vercel → Deployments → Functions → Logs** if a page returns 500.
 
+#### Health check: how to know it is working
+
+Open **`https://<project>.vercel.app/health`**. It returns JSON with `200` when
+everything is ready and `503` when something is missing.
+
+A healthy response looks like this:
+
+```json
+{
+  "ok": true,
+  "checks": {
+    "db_connection": true,
+    "table_users": true,
+    "table_menu_items": true,
+    "table_orders": true,
+    "table_order_items": true,
+    "table_inventory": true,
+    "table_sales_summary": true,
+    "table_sessions": true,
+    "menu_image_columns": true,
+    "sessions_columns": true,
+    "admin_user_exists": true,
+    "admin_user_active": true
+  },
+  "details": { "database": "db_pos" },
+  "hint": "The app is ready. Open /auth/login and sign in with admin / admin123."
+}
+```
+
+| Health result | Meaning |
+|---------------|---------|
+| `ok: true` | PHP, database, tables, and the admin user are ready. |
+| `db_connection: false` | Wrong `DB_*` values or TLS/network problem. Check `details.db_error`. |
+| `table_*: false` | `database.sql` was not imported into the database shown in `details.database`. |
+| `admin_user_exists: false` | Tables exist but the seed data/admin user was not imported. |
+| `menu_image_columns: false` | The `menu_items` table was created by an older schema; re-import `database.sql`. |
+| `sessions_columns: false` | The `sessions` table is missing or malformed; re-import `database.sql`. |
+
+If tables are missing, run `database.sql` against the **same database name**
+shown in `details.database` (default `db_pos`), then reload `/health`. Do not
+import into a different database than `DB_NAME`.
+
 > **Vercel Hobby limits:** function memory is capped (this project requests 1024 MB, the maximum allowed on Hobby at the time of writing) and execution time is limited. The app is sized for demo/small usage. For heavier production use, deploy the same code to a normal PHP host with persistent disk and a standard MySQL/MariaDB server.
 
 ---
