@@ -45,20 +45,34 @@ class AuthController extends Controller {
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
-                'username' => $this->sanitize($_POST['username']),
-                'password' => $_POST['password'],
-                'full_name' => $this->sanitize($_POST['full_name']),
-                'email' => $this->sanitize($_POST['email']),
-                'role' => $this->sanitize($_POST['role'])
+                'username' => $this->sanitize($_POST['username'] ?? ''),
+                'password' => $_POST['password'] ?? '',
+                'full_name' => $this->sanitize($_POST['full_name'] ?? ''),
+                'email' => $this->sanitize($_POST['email'] ?? ''),
+                'role' => $this->sanitize($_POST['role'] ?? '')
             ];
             
-            $errors = $this->validateRequired($data);
+            $errors = $this->validateRequired([
+                'username' => $data['username'],
+                'password' => $data['password'],
+                'full_name' => $data['full_name'],
+                'role' => $data['role']
+            ]);
+            
+            if (empty($errors) && strlen($data['password']) < 6) {
+                $errors[] = 'Password must be at least 6 characters';
+            }
+            if (empty($errors) && !in_array($data['role'], ['Admin', 'Cashier'], true)) {
+                $errors[] = 'Invalid role selected';
+            }
             
             if (empty($errors)) {
                 $userModel = $this->model('User');
                 
                 if ($userModel->usernameExists($data['username'])) {
                     $_SESSION['error'] = 'Username already exists';
+                } elseif ($userModel->emailExists($data['email'])) {
+                    $_SESSION['error'] = 'Email already exists';
                 } elseif ($userModel->register($data)) {
                     $_SESSION['success'] = 'User registered successfully';
                     $this->redirect('/user');

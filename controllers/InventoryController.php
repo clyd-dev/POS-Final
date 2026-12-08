@@ -42,10 +42,19 @@ class InventoryController extends Controller {
         $this->redirect('/inventory');
     }
     
-    public function update($id) {
+    public function update($id = null) {
         $this->requireAuth();
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+            // If no ID passed by the router, get it from hidden input
+            if ($id === null) {
+                // if (!isset($_POST['id']) || empty($_POST['id'])) {
+                //     die("Error: ID is missing.");
+                // }
+                $id = (int)$_POST['id'];
+            }
+
             $data = [
                 'item_name' => $this->sanitize($_POST['item_name']),
                 'quantity' => (int)$_POST['quantity'],

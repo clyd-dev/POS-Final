@@ -30,30 +30,66 @@ class OrderController extends Controller {
         $menuModel = $this->model('Menu');
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $order_data = [
-                'user_id' => $_SESSION['user_id'],
-                'customer_name' => $this->sanitize($_POST['customer_name']),
-                'total_amount' => (float)$_POST['total_amount'],
-                'payment_method' => $this->sanitize($_POST['payment_method']),
-                'payment_status' => 'Paid'
-
-            ];
+            $customer_name = $this->sanitize($_POST['customer_name'] ?? '');
+            $payment_method = $this->sanitize($_POST['payment_method'] ?? 'Cash');
+            if (!in_array($payment_method, ['Cash', 'Card', 'Digital Wallet'], true)) {
+                $payment_method = 'Cash';
+            }
             
             $items = [];
+            $order_total = 0.0;
+            $errors = [];
+            
+            // Rebuild every line from the database so prices and stock
+            // cannot be tampered with from the browser.
             if (isset($_POST['items']) && is_array($_POST['items'])) {
                 foreach ($_POST['items'] as $item) {
+                    $menu_id = (int)($item['menu_id'] ?? 0);
+                    $quantity = (int)($item['quantity'] ?? 0);
+                    
+                    if ($menu_id <= 0 || $quantity <= 0) {
+                        continue;
+                    }
+                    
+                    $menu_item = $menuModel->getById($menu_id);
+                    
+                    if (!$menu_item || $menu_item['status'] !== 'Available') {
+                        $errors[] = 'One of the selected items is no longer available.';
+                        continue;
+                    }
+                    
+                    if ((int)$menu_item['stock'] < $quantity) {
+                        $errors[] = 'Not enough stock for ' . $menu_item['name'] . '.';
+                        continue;
+                    }
+                    
+                    $price = (float)$menu_item['price'];
+                    $subtotal = $price * $quantity;
+                    
                     $items[] = [
-                        'menu_id' => (int)$item['menu_id'],
-                        'quantity' => (int)$item['quantity'],
-                        'price' => (float)$item['price'],
-                        'subtotal' => (float)$item['subtotal']
+                        'menu_id' => $menu_id,
+                        'quantity' => $quantity,
+                        'price' => $price,
+                        'subtotal' => $subtotal
                     ];
+                    
+                    $order_total += $subtotal;
                 }
             }
             
-            if (empty($items)) {
+            if (!empty($errors)) {
+                $_SESSION['errors'] = $errors;
+            } elseif (empty($items)) {
                 $_SESSION['error'] = 'Please add at least one item to the order';
             } else {
+                $order_data = [
+                    'user_id' => $_SESSION['user_id'],
+                    'customer_name' => $customer_name !== '' ? $customer_name : 'Walk-in Customer',
+                    'total_amount' => $order_total,
+                    'payment_method' => $payment_method,
+                    'payment_status' => 'Paid'
+                ];
+                
                 $orderModel = $this->model('Order');
                 $order_id = $orderModel->create($order_data, $items);
                 

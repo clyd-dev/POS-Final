@@ -18,13 +18,13 @@
   <!-- nice select  -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jquery-nice-select/1.1.0/css/nice-select.min.css" integrity="sha512-CruCP+TD3yXzlvvijET8wV5WxxEh5H8P4cmz0RFbKK6FlZ2sYl3AEsKlLPHbniXKSrDdFewhbmBK5skbdsASbQ==" crossorigin="anonymous" />
   <!-- font awesome style -->
-  <link href="css/font-awesome.min.css" rel="stylesheet" />
+  <link href="<?php echo BASE_URL; ?>/assets/feane/css/font-awesome.min.css" rel="stylesheet" />
   <!-- bootstrap core css -->
-  <link rel="stylesheet" type="text/css" href="css/bootstrap.css" />
+  <link rel="stylesheet" type="text/css" href="<?php echo BASE_URL; ?>/assets/feane/css/bootstrap.css" />
   <!-- Custom styles for this template -->
-  <link href="css/style.css" rel="stylesheet" />
+  <link href="<?php echo BASE_URL; ?>/assets/feane/css/style.css" rel="stylesheet" />
   <!-- responsive style -->
-  <link href="css/responsive.css" rel="stylesheet" />
+  <link href="<?php echo BASE_URL; ?>/assets/feane/css/responsive.css" rel="stylesheet" />
   <style>
     /* Feane Template Styles */
     :root {
@@ -467,7 +467,7 @@
                 </div>
                 <div class="detail-box">
                   <h5><?php echo htmlspecialchars($item['name']); ?></h5>
-                  <p><?php echo htmlspecialchars(substr($item['description'], 0, 80)); ?>...</p>
+                  <p><?php echo htmlspecialchars(substr((string)($item['description'] ?? ''), 0, 80)); ?>...</p>
                   <div class="options">
                     <h6>₱<?php echo number_format($item['price'], 2); ?></h6>
                     <?php if ($item['stock'] > 0): ?>

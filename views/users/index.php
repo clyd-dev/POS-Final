@@ -45,7 +45,7 @@
                                 <td><?php echo $user['user_id']; ?></td>
                                 <td><strong><?php echo htmlspecialchars($user['username']); ?></strong></td>
                                 <td><?php echo htmlspecialchars($user['full_name']); ?></td>
-                                <td><?php echo htmlspecialchars($user['email']); ?></td>
+                                <td><?php echo htmlspecialchars($user['email'] ?? ''); ?></td>
                                 <td>
                                     <?php if ($user['role'] == 'Admin'): ?>
                                         <span class="badge badge-danger">Admin</span>
@@ -65,7 +65,7 @@
                                     <button type="button" class="btn btn-sm btn-warning edit-user-btn" 
                                             data-id="<?php echo $user['user_id']; ?>"
                                             data-fullname="<?php echo htmlspecialchars($user['full_name']); ?>"
-                                            data-email="<?php echo htmlspecialchars($user['email']); ?>"
+                                            data-email="<?php echo htmlspecialchars($user['email'] ?? ''); ?>"
                                             data-role="<?php echo $user['role']; ?>"
                                             data-status="<?php echo $user['status']; ?>"
                                             data-toggle="modal" 
@@ -140,12 +140,12 @@
 <div class="modal fade" id="editUserModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="editUserForm" action="<?php echo BASE_URL; ?>/user/update/<?php echo $user['user_id']; ?>" method="POST">
+            <form id="editUserForm" action="<?php echo BASE_URL; ?>/user/update" method="POST">
                 <div class="modal-header">
                     <h4 class="modal-title">Edit User</h4>
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
-                <input type="hidden" name="id" id="edit_user_id" value="<?php echo $user['user_id']; ?>">
+                <input type="hidden" name="id" id="edit_user_id" value="">
                 <div class="modal-body">
                     <div class="form-group">
                         <label>Full Name *</label>
@@ -217,7 +217,8 @@ $('.edit-user-btn').on('click', function() {
     const role = $(this).data('role');
     const status = $(this).data('status');
     
-    $('#editUserForm').attr('action', '<?php echo BASE_URL; ?>/user/update/<?php echo $user['user_id']; ?>');
+    $('#editUserForm').attr('action', '<?php echo BASE_URL; ?>/user/update/' + id);
+    $('#edit_user_id').val(id);
     $('#edit_full_name').val(fullname);
     $('#edit_email').val(email);
     $('#edit_role').val(role);

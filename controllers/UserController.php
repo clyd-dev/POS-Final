@@ -32,6 +32,10 @@ class UserController extends Controller {
             
             if ($userModel->usernameExists($data['username'])) {
                 $_SESSION['error'] = 'Username already exists';
+            } elseif ($userModel->emailExists($data['email'])) {
+                $_SESSION['error'] = 'Email already exists';
+            } elseif (strlen($data['password']) < 6) {
+                $_SESSION['error'] = 'Password must be at least 6 characters';
             } elseif ($userModel->register($data)) {
                 $_SESSION['success'] = 'User created successfully';
             } else {
@@ -54,8 +58,9 @@ class UserController extends Controller {
             ];
             
             $userModel = $this->model('User');
-            
-            if ($userModel->update($id, $data)) {
+            if ($userModel->emailExists($data['email'], $id)) {
+                $_SESSION['error'] = 'Email already exists';
+            } elseif ($userModel->update($id, $data)) {
                 $_SESSION['success'] = 'User updated successfully';
             } else {
                 $_SESSION['error'] = 'Failed to update user';
@@ -78,7 +83,7 @@ class UserController extends Controller {
         if ($userModel->delete($id)) {
             $_SESSION['success'] = 'User deleted successfully';
         } else {
-            $_SESSION['error'] = 'Failed to delete user';
+            $_SESSION['error'] = 'Failed to delete user. This user may be referenced in orders';
         }
         
         $this->redirect('/user');
@@ -109,9 +114,16 @@ class UserController extends Controller {
                     $_SESSION['error'] = 'Failed to change password';
                 }
             }
+            
+            $this->redirect($this->isAdmin() ? '/user' : '/dashboard');
         }
         
-        $this->redirect('/user');
+        $data = [
+            'page_title' => 'Change Password',
+            'target_user_id' => (int)$id
+        ];
+        
+        $this->view('users/change_password', $data);
     }
 }
 ?>

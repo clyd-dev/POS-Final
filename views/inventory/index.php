@@ -179,11 +179,12 @@
 <div class="modal fade" id="editInventoryModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="editInventoryForm" action="" method="POST">
+            <form id="#" action="<?php echo BASE_URL; ?>/inventory/update" method="POST">
                 <div class="modal-header">
                     <h4 class="modal-title">Edit Inventory Item</h4>
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
+                <input type="hidden" name="id" id="edit_id">
                 <div class="modal-body">
                     <div class="form-group">
                         <label>Item Name *</label>
@@ -226,7 +227,8 @@ $('.edit-btn').on('click', function() {
     const unit = $(this).data('unit');
     const reorder = $(this).data('reorder');
     
-    $('#editInventoryForm').attr('action', '<?php echo BASE_URL; ?>/inventory/update/' + id);
+    // $('#editInventoryForm').attr('action', '<?php echo BASE_URL; ?>/inventory/update/' + id);
+    $('#edit_id').val(id);
     $('#edit_item_name').val(name);
     $('#edit_quantity').val(quantity);
     $('#edit_unit').val(unit);

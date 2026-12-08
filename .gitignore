@@ -1,0 +1,10 @@
+# Local submission artifacts (not part of the application runtime)
+Ayco_Navarro-Final_project/
+Ayco_Navarro-Final_project.zip
+1221.mp4
+POS-PRO.pptx
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini

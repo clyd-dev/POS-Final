@@ -48,11 +48,21 @@ class Menu extends Model {
         $price = (float)$data['price'];
         $stock = (int)$data['stock'];
         $image = isset($data['image']) ? $this->escape($data['image']) : '';
+
+        $check = $this->conn->prepare("SELECT * FROM menu_items WHERE name = ? AND description = ? LIMIT 1");
+        $check->bind_param("ss", $name, $description);
+        $check->execute();
+        $result = $check->get_result();
+
+        if ($result->num_rows > 0) {
+            echo "<script>alert('Menu item already exists!');</script>";
+            return false;
+        }
         
-        $sql = "INSERT INTO menu_items (name, category, description, price, stock, image) 
-                VALUES ('$name', '$category', '$description', $price, $stock, '$image')";
-        
-        return $this->query($sql);
+        $sql = $this->conn->prepare("INSERT INTO menu_items (name, category, description, price, stock, image) 
+                VALUES (?, ?, ?, ?, ?, ?)");
+        $sql->bind_param("sssdis", $name, $category, $description, $price, $stock, $image);
+        return $sql->execute();
     }
     
     public function update($id, $data) {
@@ -79,9 +89,22 @@ class Menu extends Model {
     }
     
     public function delete($id) {
+        $check_del = $this->conn->prepare("SELECT COUNT(*) FROM order_items WHERE menu_id = ?");
+        $check_del->bind_param("i", $id);
+        $check_del->execute();
+        $check_del->bind_result($count);
+        $check_del->fetch();
+        $check_del->close();
+
+        if ($count > 0) {
+        return false;        
+        } 
+        else {
         $id = (int)$id;
-        $sql = "DELETE FROM menu_items WHERE menu_id = $id";
-        return $this->query($sql);
+        $sql = $this->conn->prepare("DELETE FROM menu_items WHERE menu_id = ?");
+        $sql->bind_param("i", $id);
+        return $sql->execute();
+        }
     }
     
     public function updateStock($id, $quantity, $operation = 'decrease') {

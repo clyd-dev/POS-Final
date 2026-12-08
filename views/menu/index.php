@@ -82,9 +82,9 @@
 
                             <td>
                                 <?php if (!empty($item['image'])): ?>
-                                    <img src="<?php echo $item['image']; ?>" 
+                                    <img src="<?php echo htmlspecialchars(img_url($item['image'])); ?>" 
                                         alt="Menu Image" 
-                                       style="width:50px;height:50px;object-fit:cover;">
+                                       style="width:70px;height:55px;object-fit:cover;">
                                 <?php else: ?>
                                     <span>No Image</span>
                                 <?php endif; ?>
@@ -102,7 +102,7 @@
                                     <?php echo $item['stock']; ?>
                                 <?php endif; ?>
                             </td>
-                            <td><small><?php echo htmlspecialchars($item['description']); ?></small></td>
+                            <td><small><?php echo htmlspecialchars($item['description'] ?? ''); ?></small></td>
                             <td>
                                 <?php if ($item['status'] == 'Available'): ?>
                                     <span class="badge badge-success">Available</span>

@@ -105,7 +105,7 @@
                                     <?php foreach ($recent_orders as $order): ?>
                                     <tr>
                                         <td><a href="<?php echo BASE_URL; ?>/order/receipt/<?php echo $order['order_id']; ?>"><?php echo $order['order_number']; ?></a></td>
-                                        <td><?php echo htmlspecialchars($order['customer_name']); ?></td>
+                                        <td><?php echo htmlspecialchars($order['customer_name'] ?? ''); ?></td>
                                         <td>₱<?php echo number_format($order['total_amount'], 2); ?></td>
                                         <td><?php echo date('h:i A', strtotime($order['created_at'])); ?></td>
                                     </tr>

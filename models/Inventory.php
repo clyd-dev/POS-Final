@@ -35,20 +35,21 @@ class Inventory extends Model {
     }
     
     public function update($id, $data) {
-        $id = (int)$id;
-        $item_name = $this->escape($data['item_name']);
-        $quantity = (int)$data['quantity'];
-        $unit = $this->escape($data['unit']);
-        $reorder_level = (int)$data['reorder_level'];
-        
-        $sql = "UPDATE inventory SET 
-                item_name = '$item_name',
-                quantity = $quantity,
-                unit = '$unit',
-                reorder_level = $reorder_level
-                WHERE inventory_id = $id";
-        
-        return $this->query($sql);
+        $sql = "UPDATE inventory 
+            SET item_name = ?, quantity = ?, unit = ?, reorder_level = ?
+            WHERE inventory_id = ?";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param(
+            "sissi", 
+            $data['item_name'],
+            $data['quantity'],
+            $data['unit'],
+            $data['reorder_level'],
+            $id
+        );
+
+        return $stmt->execute();
     }
     
     public function delete($id) {

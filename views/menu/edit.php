@@ -14,7 +14,7 @@
     <div class="content">
         <div class="container-fluid">
             <div class="card">
-                <form action="<?php echo BASE_URL; ?>/menu/edit/<?php echo $item['menu_id']; ?>" method="POST">
+                <form action="<?php echo BASE_URL; ?>/menu/edit/<?php echo $item['menu_id']; ?>" method="POST" enctype="multipart/form-data">
                     <div class="card-body">
                         <div class="form-group">
                             <label>Item Name *</label>
@@ -65,7 +65,21 @@
                         
                         <div class="form-group">
                             <label>Description</label>
-                            <textarea name="description" class="form-control" rows="3"><?php echo htmlspecialchars($item['description']); ?></textarea>
+                            <textarea name="description" class="form-control" rows="3"><?php echo htmlspecialchars($item['description'] ?? ''); ?></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Item Image</label>
+                            <div class="mb-2">
+                                <img src="<?php echo htmlspecialchars(img_url($item['image'])); ?>" 
+                                     alt="Current image" style="width:120px;height:90px;object-fit:cover;"
+                                     class="img-thumbnail">
+                            </div>
+                            <div class="custom-file">
+                                <input type="file" name="image" class="custom-file-input" id="imageInput" accept=".jpg,.jpeg,.png,.gif">
+                                <label class="custom-file-label" for="imageInput">Choose new image (optional)</label>
+                            </div>
+                            <small class="form-text text-muted">JPG, PNG, JPEG or GIF. Max 5MB. Leave empty to keep the current image.</small>
                         </div>
                     </div>
                     

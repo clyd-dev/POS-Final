@@ -36,8 +36,8 @@
                                     <p class="mb-1"><strong>Time:</strong> <?php echo date('h:i A', strtotime($order['created_at'])); ?></p>
                                 </div>
                                 <div class="col-6 text-right">
-                                    <p class="mb-1"><strong>Customer:</strong> <?php echo htmlspecialchars($order['customer_name']); ?></p>
-                                    <p class="mb-1"><strong>Cashier:</strong> <?php echo htmlspecialchars($order['cashier_name']); ?></p>
+                                    <p class="mb-1"><strong>Customer:</strong> <?php echo htmlspecialchars($order['customer_name'] ?? ''); ?></p>
+                                    <p class="mb-1"><strong>Cashier:</strong> <?php echo htmlspecialchars($order['cashier_name'] ?? ''); ?></p>
                                 </div>
                             </div>
                             

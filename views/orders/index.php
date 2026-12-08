@@ -51,8 +51,8 @@
                             <?php foreach ($orders as $order): ?>
                             <tr>
                                 <td><strong><?php echo $order['order_number']; ?></strong></td>
-                                <td><?php echo htmlspecialchars($order['customer_name']); ?></td>
-                                <td><?php echo htmlspecialchars($order['cashier_name']); ?></td>
+                                <td><?php echo htmlspecialchars($order['customer_name'] ?? ''); ?></td>
+                                <td><?php echo htmlspecialchars($order['cashier_name'] ?? ''); ?></td>
                                 <td>₱<?php echo number_format($order['total_amount'], 2); ?></td>
                                 <td><?php echo $order['payment_method']; ?></td>
                                 <td>

@@ -64,7 +64,7 @@ class Order extends Model {
             
             return $order_id;
             
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             mysqli_rollback($this->conn);
             error_log("Order Creation Error: " . $e->getMessage());
             return false;
@@ -127,7 +127,7 @@ class Order extends Model {
     
     public function getTodayOrders() {
         $today = date('Y-m-d');
-        $sql = "SELECT COUNT(*) as total FROM orders WHERE DATE(created_at) = '$today'";
+        $sql = "SELECT COUNT(*) as total FROM orders WHERE DATE(created_at) = '$today' AND order_status != 'Cancelled'";
         $result = $this->query($sql);
         $data = $this->fetch($result);
         return $data['total'];
@@ -137,7 +137,7 @@ class Order extends Model {
         $today = date('Y-m-d');
         $sql = "SELECT COALESCE(SUM(total_amount), 0) as total 
                 FROM orders 
-                WHERE DATE(created_at) = '$today' AND payment_status = 'Paid'";
+                WHERE DATE(created_at) = '$today' AND payment_status = 'Paid' AND order_status != 'Cancelled'";
         $result = $this->query($sql);
         $data = $this->fetch($result);
         return $data['total'];
@@ -148,6 +148,14 @@ class Order extends Model {
         
         try {
             $id = (int)$id;
+            
+            $order = $this->getById($id);
+            
+            // Only completed orders can be cancelled, and only once.
+            if (!$order || $order['order_status'] !== 'Completed') {
+                mysqli_rollback($this->conn);
+                return false;
+            }
             
             // Get order items to restore stock
             $items = $this->getOrderItems($id);
@@ -164,10 +172,19 @@ class Order extends Model {
             $sql = "UPDATE orders SET order_status = 'Cancelled' WHERE order_id = $id";
             $this->query($sql);
             
+            // Reverse the daily sales summary entry for this order
+            $amount = (float)$order['total_amount'];
+            $sale_date = date('Y-m-d', strtotime($order['created_at']));
+            $sql = "UPDATE sales_summary
+                    SET total_orders = GREATEST(total_orders - 1, 0),
+                        total_revenue = GREATEST(total_revenue - $amount, 0)
+                    WHERE sale_date = '$sale_date'";
+            $this->query($sql);
+            
             mysqli_commit($this->conn);
             return true;
             
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             mysqli_rollback($this->conn);
             return false;
         }

@@ -42,7 +42,7 @@ class MenuController extends Controller {
             
             // Handle image upload
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $upload_dir = $_SERVER['DOCUMENT_ROOT'] . '/uploads/menu/';  // Absolute server path to web root
+                $upload_dir = BASE_PATH . '/public/uploads/menu/';  // Absolute server path to web root
                 $web_path = '/uploads/menu/';  // Web-accessible path
                 
                 if (!is_dir($upload_dir)) {
@@ -103,14 +103,13 @@ class MenuController extends Controller {
                 'description' => $this->sanitize($_POST['description']),
                 'price' => (float)$_POST['price'],
                 'stock' => (int)$_POST['stock'],
-                'status' => $this->sanitize($_POST['status']),
-                'image' => $this->sanitize($_POST['image'])
+                'status' => $this->sanitize($_POST['status'])
             ];
             
             // Handle image upload (retain existing if no new upload)
             $data['image'] = $item['image']; // Default to existing image
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $upload_dir = $_SERVER['DOCUMENT_ROOT'] . '/uploads/menu/';  // Absolute server path
+                $upload_dir = BASE_PATH . '/public/uploads/menu/';  // Absolute server path
                 $web_path = '/uploads/menu/';  // Web-accessible path
                 
                 if (!is_dir($upload_dir)) {
