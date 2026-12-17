@@ -46,6 +46,8 @@ The application runs in two supported environments:
 - **User management (admin)** – create, edit, deactivate, delete users, and reset passwords.
 
 ### Customer
+- **Public landing page** at `/` – a marketing page for guests with a product showcase, feature overview and links to staff login and the customer menu. Signed-in staff go straight to the dashboard.
+- **Staff login page** at `/auth/login` – a split-screen login design with password visibility toggle, demo-credential helper and `admin` / `admin123` placeholders.
 - **Public menu page** at `/customer/menu` – category filters, item cards, prices, and stock status (display only; no online checkout).
 
 ---
@@ -104,9 +106,9 @@ POS-Final/
 │   └── SessionHandler.php       # Database-backed sessions
 ├── config/
 │   └── database.php             # DB credentials from environment variables
-├── controllers/                 # Auth, Dashboard, Menu, Media, Order, Inventory, Sales, User, Customer
+├── controllers/                 # Home (landing), Auth, Dashboard, Menu, Media, Order, Inventory, Sales, User, Customer
 ├── models/                      # User, Menu, Order, OrderItem, Inventory, Sale
-└── views/                       # layouts, auth, dashboard, menu, orders, inventory, sales, users, customer
+└── views/                       # landing, layouts, auth, dashboard, menu, orders, inventory, sales, users, customer
 ```
 
 > The ZIP, MP4, PPTX, and `Ayco_Navarro-Final_project/` folder are submission/documentation artifacts. They are **not** used at runtime and are excluded from Vercel deployments via `.vercelignore`.
@@ -153,7 +155,7 @@ On XAMPP the defaults work out of the box.
 
 ### 5. Open the app
 
-- Root (redirects to the login/dashboard): <http://localhost/POS-Final/>
+- Landing page (guests; redirects signed-in staff to the dashboard): <http://localhost/POS-Final/>
 - Staff login: <http://localhost/POS-Final/public/auth/login>
 - Customer menu: <http://localhost/POS-Final/public/customer/menu>
 
@@ -469,7 +471,8 @@ New users are created by an admin from **User Management** or **Register New Use
 
 | Method | Route | Access | Description |
 |--------|-------|--------|-------------|
-| GET | `/` | Auth | Redirects to dashboard (login if guest) |
+| GET | `/` | Public | Landing page for guests; signed-in staff are redirected to `/dashboard` |
+| GET | `/home` | Public | Same as `/` |
 | GET/POST | `/auth/login` | Public | Login |
 | GET/POST | `/auth/register` | Admin | Create a user |
 | GET | `/auth/logout` | Auth | Destroy session |

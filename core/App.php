@@ -5,12 +5,25 @@ class App {
     protected $params = [];
 
     // Controllers that can be reached without a staff session.
-    protected $publicControllers = ['auth', 'customer', 'media'];
+    protected $publicControllers = ['auth', 'customer', 'media', 'home'];
     
     public function __construct() {
-        $this->startSession();
-
         $url = $this->parseUrl();
+
+        // The landing page is static marketing content and does not need a
+        // database-backed session. Skipping session startup for anonymous
+        // visitors lets the landing page render even if the database is down.
+        $isLanding = empty($url) || $url === ['home'];
+        $hasSessionCookie = isset($_COOKIE['POS_SESSION']);
+
+        if (!$isLanding || $hasSessionCookie) {
+            $this->startSession();
+        }
+
+        // Guests visiting the site root see the public landing page.
+        if (empty($url) && !isset($_SESSION['user_id'])) {
+            $url = ['home'];
+        }
         
         // Redirect guests to the login page unless the route is public.
         $isPublic = isset($url[0]) && in_array($url[0], $this->publicControllers, true);
