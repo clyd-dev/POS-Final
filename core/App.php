@@ -20,9 +20,15 @@ class App {
             $this->startSession();
         }
 
-        // Guests visiting the site root see the public landing page.
-        if (empty($url) && !isset($_SESSION['user_id'])) {
-            $url = ['home'];
+        // Guests visiting the site root see the public landing page; signed-in
+        // staff are sent to the canonical dashboard URL.
+        if (empty($url)) {
+            if (!isset($_SESSION['user_id'])) {
+                $url = ['home'];
+            } else {
+                header('Location: ' . BASE_URL . '/dashboard');
+                exit();
+            }
         }
         
         // Redirect guests to the login page unless the route is public.
